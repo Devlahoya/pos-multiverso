@@ -148,7 +148,7 @@ export default function Resumen() {
             <Tooltip formatter={v => money(v)} />
             <Legend />
             <ReferenceLine y={0} stroke="#999" />
-            {BUSINESSES.map(b => <Bar key={b.id} dataKey={b.name} fill={b.id === 'multiverso' ? '#ee2a7b' : '#00c2d6'} radius={[6, 6, 0, 0]} />)}
+            {BUSINESSES.map(b => <Bar key={b.id} dataKey={b.name} fill={b.id === 'multiverso' ? '#f2a93b' : '#00c2d6'} radius={[6, 6, 0, 0]} />)}
           </BarChart>
         </ResponsiveContainer>
       </div>

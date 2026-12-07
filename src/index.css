@@ -196,31 +196,33 @@ html[data-theme="cybertech"] main .recharts-default-tooltip {
 }
 
 /* ============================================================
-   Tema Multiverso — retro arcade (manual de marca: rosa, marino,
-   ámbar, índigo; cuadros pixel, banners inclinados con sombra).
+   Tema Multiverso — retro arcade sobrio: gabinete marino con luces
+   ámbar de marquesina, fondo crema tipo papel de boleto, cuadros pixel
+   y banners inclinados con sombra. El rosa queda solo como detalle.
    Se activa con <html data-theme="multiverso">.
    ============================================================ */
 
 html[data-theme="multiverso"] {
-  --mv-pink: #ee2a7b;
-  --mv-pink-shadow: #9b3f98;
   --mv-ink: #0a1236;
   --mv-indigo: #2c3280;
-  --mv-amber: #fbad30;
-  --mv-cyan: #1aaed6;
+  --mv-amber: #f2a93b;
+  --mv-amber-light: #f7bd5e;
+  --mv-amber-dark: #b8761c;
+  --mv-cyan: #3a9fc0;
+  --mv-rose: #c95a82;
 }
 
 html[data-theme="multiverso"] body {
-  background-color: #f7f5fc;
+  background-color: #f5f1e8;
   background-image:
-    radial-gradient(rgba(44, 50, 128, 0.09) 1.2px, transparent 1.2px),
-    radial-gradient(circle at 100% 0%, rgba(238, 42, 123, 0.10), transparent 40%),
-    radial-gradient(circle at 0% 100%, rgba(251, 173, 48, 0.12), transparent 40%);
+    radial-gradient(rgba(10, 18, 54, 0.08) 1.2px, transparent 1.2px),
+    radial-gradient(circle at 100% 0%, rgba(44, 50, 128, 0.08), transparent 40%),
+    radial-gradient(circle at 0% 100%, rgba(242, 169, 59, 0.12), transparent 40%);
   background-size: 14px 14px, auto, auto;
   background-attachment: fixed;
 }
 
-/* Cuadros pixel en las esquinas, como en el manual de marca */
+/* Cuadros pixel en la esquina, como en el manual de marca */
 html[data-theme="multiverso"] main { position: relative; }
 html[data-theme="multiverso"] body::after {
   content: "";
@@ -229,11 +231,11 @@ html[data-theme="multiverso"] body::after {
   bottom: 28px;
   width: 8px;
   height: 8px;
-  background: var(--mv-pink);
+  background: var(--mv-amber);
   box-shadow:
-    -16px 0 var(--mv-pink), -32px -16px var(--mv-pink), 0 -24px var(--mv-pink-shadow),
-    -48px 0 rgba(238, 42, 123, 0.5), -8px -48px rgba(251, 173, 48, 0.9), -40px -40px var(--mv-cyan);
-  opacity: 0.55;
+    -16px 0 var(--mv-amber), -32px -16px var(--mv-indigo), 0 -24px var(--mv-amber-dark),
+    -48px 0 rgba(44, 50, 128, 0.5), -8px -48px var(--mv-rose), -40px -40px var(--mv-cyan);
+  opacity: 0.45;
   pointer-events: none;
   z-index: 0;
 }
@@ -242,20 +244,20 @@ html[data-theme="multiverso"] body::after {
 html[data-theme="multiverso"] .sidebar {
   background:
     repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
-    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 12px 12px,
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 12px 12px,
     linear-gradient(to bottom, var(--mv-ink), #141a4f 60%, var(--mv-indigo));
 }
 html[data-theme="multiverso"] aside.sidebar {
-  border-right: 4px solid var(--mv-pink);
-  box-shadow: 4px 0 0 var(--mv-pink-shadow);
+  border-right: 3px solid var(--mv-amber);
+  box-shadow: 3px 0 0 var(--mv-ink);
 }
-html[data-theme="multiverso"] div.sidebar { border-bottom: 3px solid var(--mv-pink); }
+html[data-theme="multiverso"] div.sidebar { border-bottom: 3px solid var(--mv-amber); }
 html[data-theme="multiverso"] .sidebar .brand-logo {
-  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(4px 4px 0 rgba(238, 42, 123, 0.55));
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(4px 4px 0 rgba(242, 169, 59, 0.45));
 }
 html[data-theme="multiverso"] .sidebar a.active {
   border-radius: 4px;
-  box-shadow: 4px 4px 0 var(--mv-pink) !important;
+  box-shadow: 4px 4px 0 var(--mv-amber-dark) !important;
   transform: translate(-2px, -2px);
 }
 html[data-theme="multiverso"] .sidebar nav > div > div:first-child {
@@ -263,10 +265,10 @@ html[data-theme="multiverso"] .sidebar nav > div > div:first-child {
   font-size: 8px;
   letter-spacing: 0.08em;
   color: var(--mv-amber);
-  opacity: 0.8;
+  opacity: 0.75;
 }
 
-/* Títulos: banner rosa inclinado con sombra morada */
+/* Títulos: marquesina marina con letras ámbar y sombra ámbar */
 html[data-theme="multiverso"] main h1.font-display {
   display: inline-block;
   font-family: "Press Start 2P", monospace;
@@ -274,27 +276,27 @@ html[data-theme="multiverso"] main h1.font-display {
   line-height: 1.4;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: #fff !important;
-  background: var(--mv-pink);
+  color: var(--mv-amber) !important;
+  background: var(--mv-ink);
   padding: 0.7rem 1.4rem 0.6rem 1.1rem;
   transform: skewX(-12deg);
-  box-shadow: 8px 8px 0 var(--mv-pink-shadow);
+  box-shadow: 6px 6px 0 var(--mv-amber);
   margin-left: 6px;
 }
-html[data-theme="multiverso"] main h1.font-display > * { color: rgba(255, 255, 255, 0.75) !important; font-size: 0.75em; }
+html[data-theme="multiverso"] main h1.font-display > * { color: rgba(255, 255, 255, 0.7) !important; font-size: 0.75em; }
 
 /* Tarjetas: estilo sticker / pantalla arcade */
 html[data-theme="multiverso"] .card {
   border: 2px solid var(--mv-ink);
   border-radius: 10px;
-  box-shadow: 5px 5px 0 var(--mv-ink);
+  box-shadow: 4px 4px 0 var(--mv-ink);
 }
 html[data-theme="multiverso"] .card.border-t-4 { border-top-width: 6px; }
 
-/* Botón principal: botón de arcade que se hunde al presionar */
+/* Botón principal: botón de arcade ámbar que se hunde al presionar */
 html[data-theme="multiverso"] .btn-primary {
-  background: var(--mv-pink);
-  color: #fff;
+  background: var(--mv-amber);
+  color: var(--mv-ink);
   border: 2px solid var(--mv-ink);
   box-shadow: 4px 4px 0 var(--mv-ink);
   text-transform: uppercase;
@@ -303,7 +305,7 @@ html[data-theme="multiverso"] .btn-primary {
 html[data-theme="multiverso"] .btn-primary:hover:not(:disabled) {
   transform: translate(-1px, -1px);
   box-shadow: 5px 5px 0 var(--mv-ink);
-  background: #f4438d;
+  background: var(--mv-amber-light);
 }
 html[data-theme="multiverso"] .btn-primary:active:not(:disabled) {
   transform: translate(3px, 3px);
@@ -314,16 +316,16 @@ html[data-theme="multiverso"] main input:focus,
 html[data-theme="multiverso"] main select:focus,
 html[data-theme="multiverso"] main textarea:focus {
   outline: none;
-  border-color: var(--mv-pink);
-  box-shadow: 3px 3px 0 var(--mv-pink-shadow);
+  border-color: var(--mv-ink);
+  box-shadow: 3px 3px 0 var(--mv-amber);
 }
 
 /* Colores de marca dentro del contenido */
 html[data-theme="multiverso"] main {
   --color-mv-navy: #0a1236;
-  --color-mv-blue: #1aaed6;
-  --color-mv-yellow: #fbad30;
-  --color-mv-red: #e8303a;
+  --color-mv-blue: #3a9fc0;
+  --color-mv-yellow: #f2a93b;
+  --color-mv-red: #d23a3f;
 }
 html[data-theme="multiverso"] .card.border-mv-blue { border-top-color: var(--color-mv-blue); }
 html[data-theme="multiverso"] .card.border-mv-yellow { border-top-color: var(--color-mv-yellow); }
