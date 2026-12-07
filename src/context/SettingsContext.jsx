@@ -1,20 +1,30 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { supabase } from '../supabase'
+import { getSettings } from '../lib/db'
+import { useBusiness } from './BusinessContext'
 
 const SettingsContext = createContext(null)
 
 export function SettingsProvider({ children }) {
+  const { bizId, biz } = useBusiness()
   const [settings, setSettings] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const refresh = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase.from('app_settings').select('*').eq('id', true).single()
-    setSettings(data)
-    setError(error)
+    try {
+      const data = await getSettings(bizId)
+      setSettings({
+        business_name: biz.fullName,
+        commission_uber: 0.43, commission_didi: 0.43, commission_rappi: 0.43,
+        ...data,
+      })
+      setError(null)
+    } catch (e) {
+      setError(e)
+    }
     setLoading(false)
-  }, [])
+  }, [bizId, biz.fullName])
 
   useEffect(() => { refresh() }, [refresh])
 

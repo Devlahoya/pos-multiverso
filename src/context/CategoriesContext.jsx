@@ -1,15 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { supabase } from '../supabase'
+import { list, orderBy } from '../lib/db'
+import { useBusiness } from './BusinessContext'
 
 const CategoriesContext = createContext(null)
 
 export function CategoriesProvider({ children }) {
+  const { bizId } = useBusiness()
   const [categories, setCategories] = useState([])
 
   const refresh = useCallback(async () => {
-    const { data } = await supabase.from('categories').select('*').order('name')
-    setCategories(data ?? [])
-  }, [])
+    setCategories(await list(bizId, 'categories', orderBy('name')).catch(() => []))
+  }, [bizId])
 
   useEffect(() => { refresh() }, [refresh])
 

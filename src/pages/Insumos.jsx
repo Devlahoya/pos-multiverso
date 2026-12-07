@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../supabase'
+import { list, create, remove as removeDoc, orderBy, limit } from '../lib/db'
+import { useBusiness } from '../context/BusinessContext'
 import { money, fmtDate, isoDay } from '../lib/format'
 
 const empty = { name: '', quantity: '', unit: '', total_cost: '', supplier: '', date: isoDay(), notes: '' }
 
 export default function Insumos({ isAdmin }) {
+  const { bizId, biz } = useBusiness()
   const [items, setItems] = useState([])
   const [form, setForm] = useState(empty)
   const [saving, setSaving] = useState(false)
@@ -12,8 +14,7 @@ export default function Insumos({ isAdmin }) {
   useEffect(() => { load() }, [])
 
   async function load() {
-    const { data } = await supabase.from('supplies').select('*').order('date', { ascending: false }).limit(200)
-    setItems(data ?? [])
+    setItems(await list(bizId, 'supplies', orderBy('date', 'desc'), limit(200)).catch(() => []))
   }
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -21,23 +22,24 @@ export default function Insumos({ isAdmin }) {
   async function save(e) {
     e.preventDefault()
     setSaving(true)
-    const { error } = await supabase.from('supplies').insert({
-      name: form.name.trim(),
-      quantity: form.quantity === '' ? null : Number(form.quantity),
-      unit: form.unit.trim() || null,
-      total_cost: Number(form.total_cost) || 0,
-      supplier: form.supplier.trim() || null,
-      date: form.date,
-      notes: form.notes.trim() || null,
-    })
-    if (error) alert('Error: ' + error.message)
-    else { setForm({ ...empty, date: form.date }); load() }
+    try {
+      await create(bizId, 'supplies', {
+        name: form.name.trim(),
+        quantity: form.quantity === '' ? null : Number(form.quantity),
+        unit: form.unit.trim() || null,
+        total_cost: Number(form.total_cost) || 0,
+        supplier: form.supplier.trim() || null,
+        date: form.date,
+        notes: form.notes.trim() || null,
+      })
+      setForm({ ...empty, date: form.date }); load()
+    } catch (err) { alert('Error: ' + err.message) }
     setSaving(false)
   }
 
   async function remove(id) {
     if (!confirm('¿Eliminar este insumo?')) return
-    await supabase.from('supplies').delete().eq('id', id)
+    try { await removeDoc(bizId, 'supplies', id) } catch (err) { alert('Error: ' + err.message) }
     load()
   }
 
@@ -58,7 +60,7 @@ export default function Insumos({ isAdmin }) {
         <form onSubmit={save} className="card p-5 mb-8">
           <h2 className="font-bold text-mv-navy mb-4">Registrar compra de insumo</h2>
           <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 mb-3">
-            <input value={form.name} onChange={e => set('name', e.target.value)} required placeholder="Insumo (ej. Pechuga de pollo)"
+            <input value={form.name} onChange={e => set('name', e.target.value)} required placeholder={biz.hints.supply}
               className="border border-gray-300 rounded-lg px-3 py-2 col-span-2" />
             <input type="number" step="0.01" min="0" value={form.quantity} onChange={e => set('quantity', e.target.value)} placeholder="Cantidad"
               className="border border-gray-300 rounded-lg px-3 py-2" />

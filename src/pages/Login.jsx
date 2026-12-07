@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { supabase } from '../supabase'
+import { signInWithEmailAndPassword } from 'firebase/auth'
+import { auth } from '../firebase'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -10,8 +11,13 @@ export default function Login() {
   const submit = async (e) => {
     e.preventDefault()
     setLoading(true); setMsg(null)
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) setMsg({ type: 'error', text: 'Correo o contraseña incorrectos.' })
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), password)
+    } catch (err) {
+      setMsg({ type: 'error', text: err.code === 'auth/too-many-requests'
+        ? 'Demasiados intentos. Espera unos minutos.'
+        : 'Correo o contraseña incorrectos.' })
+    }
     setLoading(false)
   }
 
@@ -26,7 +32,11 @@ export default function Login() {
       <div className="relative w-full max-w-md">
         <div className="bg-white/95 backdrop-blur rounded-3xl shadow-2xl ring-1 ring-white/10 w-full overflow-hidden">
           <div className="px-8 pt-12 pb-6 text-center bg-gradient-to-b from-mv-navy-light/5 to-transparent">
-            <img src="/logo.png" alt="Multiverso Boneless and Food" className="h-40 mx-auto drop-shadow-sm" />
+            <div className="flex items-center justify-center gap-5">
+              <img src="/logo.png" alt="Multiverso Boneless and Food" className="h-32 w-auto drop-shadow-sm" />
+              <div className="w-px h-20 bg-gray-200" />
+              <img src="/cybertech-logo.png" alt="Cybertech" className="w-40 h-auto" />
+            </div>
             <div className="text-gray-400 text-xs font-semibold tracking-widest uppercase mt-5">Punto de venta</div>
           </div>
 
@@ -51,7 +61,7 @@ export default function Login() {
             </p>
           </form>
         </div>
-        <p className="text-center text-white/30 text-xs mt-6 tracking-wide">Multiverso — Boneless and Food</p>
+        <p className="text-center text-white/30 text-xs mt-6 tracking-wide">Multiverso · Cybertech</p>
         <p className="text-center text-white/20 text-[11px] mt-1">Desarrollado por Devlahoya con ❤️ 2026</p>
       </div>
     </div>

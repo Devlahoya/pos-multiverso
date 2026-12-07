@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../supabase'
+import { list, listOrders, between } from '../lib/db'
+import { useBusiness } from '../context/BusinessContext'
+import { PAYMENT_METHODS, orderSubtotal } from '../lib/orders'
 import { money, isoDay, addDays, dayStartISO, dayEndISO, fmtDate } from '../lib/format'
-import { CHANNELS, channelLabel, channelLogo } from '../lib/channels'
+import { channelsFor, channelLabel, channelLogo } from '../lib/channels'
 
 export default function Reportes() {
+  const { bizId, biz } = useBusiness()
+  const CHANNELS = channelsFor(bizId)
   const hoy = isoDay()
   const [from, setFrom] = useState(hoy)
   const [to, setTo] = useState(hoy)
@@ -23,17 +27,16 @@ export default function Reportes() {
 
   async function load() {
     setLoading(true)
-    const [ordersRes, expRes, supRes] = await Promise.all([
-      supabase.from('orders').select('*, order_items(*)')
-        .gte('created_at', dayStartISO(from)).lte('created_at', dayEndISO(to)),
-      supabase.from('expenses').select('*').gte('date', from).lte('date', to),
-      supabase.from('supplies').select('*').gte('date', from).lte('date', to),
-    ])
-    const orders = ordersRes.data ?? []
-    const expenses = expRes.data ?? []
-    const supplies = supRes.data ?? []
-
-    const netOf = (o) => Number(o.total) * (1 - Number(o.commission_rate || 0))
+    let orders = [], expenses = [], supplies = []
+    try {
+      ;[orders, expenses, supplies] = await Promise.all([
+        listOrders(bizId, dayStartISO(from), dayEndISO(to)),
+        list(bizId, 'expenses', ...between('date', from, to)),
+        list(bizId, 'supplies', ...between('date', from, to)),
+      ])
+    } catch (e) {
+      console.error(e)
+    }
 
     const ventas = orders.reduce((s, o) => s + Number(o.total), 0)
     const comision = orders.reduce((s, o) => s + Number(o.total) * Number(o.commission_rate || 0), 0)
@@ -41,6 +44,28 @@ export default function Reportes() {
     const costoProd = orders.reduce((s, o) => s + Number(o.cost_total), 0)
     const gastos = expenses.reduce((s, e) => s + Number(e.amount), 0)
     const insumos = supplies.reduce((s, e) => s + Number(e.total_cost), 0)
+    const descuentos = orders.reduce((s, o) => s + Number(o.discount || 0), 0)
+
+    // Por método de pago (los pedidos de plataformas se cobran por la app)
+    const porPago = [
+      ...PAYMENT_METHODS.map(([id, label]) => {
+        const os = orders.filter(o => o.channel === 'sitio' && (o.payment_method ?? 'efectivo') === id)
+        return { label, pedidos: os.length, total: os.reduce((s, o) => s + Number(o.total), 0) }
+      }),
+      ...(CHANNELS.length > 1 ? [{
+        label: 'Plataformas (depósito de la app)',
+        pedidos: orders.filter(o => o.channel !== 'sitio').length,
+        total: orders.filter(o => o.channel !== 'sitio').reduce((s, o) => s + Number(o.total) * (1 - Number(o.commission_rate || 0)), 0),
+      }] : []),
+    ].filter(p => p.pedidos > 0)
+
+    // Gastos por categoría
+    const gmap = {}
+    for (const e of expenses) {
+      const k = e.category || e.concept || 'Sin categoría'
+      gmap[k] = (gmap[k] ?? 0) + Number(e.amount)
+    }
+    const gastosPorCategoria = Object.entries(gmap).map(([categoria, monto]) => ({ categoria, monto })).sort((a, b) => b.monto - a.monto)
 
     // Por canal
     const porCanal = CHANNELS.map(c => {
@@ -55,10 +80,13 @@ export default function Reportes() {
     const map = {}
     for (const o of orders) {
       const com = Number(o.commission_rate || 0)
+      // El descuento del pedido se reparte proporcionalmente entre sus artículos
+      const sub = orderSubtotal(o)
+      const factor = sub > 0 ? Number(o.total) / sub : 1
       for (const it of o.order_items ?? []) {
         const key = it.article_name + '|' + o.channel
-        if (!map[key]) map[key] = { articulo: it.article_name, canal: channelLabel(o.channel), unidades: 0, ventas: 0, costo: 0, comision: 0 }
-        const lineVentas = Number(it.unit_price) * it.qty
+        if (!map[key]) map[key] = { articulo: it.article_name, canal: channelLabel(o.channel, bizId), unidades: 0, ventas: 0, costo: 0, comision: 0 }
+        const lineVentas = Number(it.unit_price) * it.qty * factor
         map[key].unidades += it.qty
         map[key].ventas += lineVentas
         map[key].comision += lineVentas * com
@@ -69,16 +97,16 @@ export default function Reportes() {
       .map(x => ({ ...x, utilidad: x.ventas - x.comision - x.costo }))
       .sort((a, b) => b.utilidad - a.utilidad)
 
-    setData({ ventas, comision, ingresoNeto, costoProd, gastos, insumos, pedidos: orders.length, porCanal, porArticulo })
+    setData({ ventas, comision, ingresoNeto, costoProd, gastos, insumos, descuentos, pedidos: orders.length, porCanal, porArticulo, porPago, gastosPorCategoria })
     setLoading(false)
   }
 
   function exportCSV() {
     if (!data) return
     const rows = [
-      ['Reporte Multiverso', `${from} a ${to}`],
+      [`Reporte ${biz.name}`, `${from} a ${to}`],
       [],
-      ['Ventas brutas', data.ventas], ['Comision plataformas', data.comision], ['Ingreso neto', data.ingresoNeto],
+      ['Ventas brutas', data.ventas], ['Descuentos otorgados', data.descuentos], ['Comision plataformas', data.comision], ['Ingreso neto', data.ingresoNeto],
       ['Costo produccion', data.costoProd],
       ['Utilidad bruta', utilBruta],
       ['Gastos/Egresos', data.gastos], ['Insumos', data.insumos],
@@ -89,12 +117,18 @@ export default function Reportes() {
       [],
       ['Articulo', 'Canal', 'Unidades', 'Ventas', 'Comision', 'Costo', 'Utilidad'],
       ...data.porArticulo.map(a => [a.articulo, a.canal, a.unidades, a.ventas, a.comision, a.costo, a.utilidad]),
+      [],
+      ['Metodo de pago', 'Pedidos', 'Total'],
+      ...data.porPago.map(p => [p.label, p.pedidos, p.total]),
+      [],
+      ['Gasto (categoria)', 'Monto'],
+      ...data.gastosPorCategoria.map(g => [g.categoria, g.monto]),
     ]
     const csv = rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `reporte_${from}_${to}.csv`
+    a.download = `reporte_${bizId}_${from}_${to}.csv`
     a.click()
   }
 
@@ -139,6 +173,46 @@ export default function Reportes() {
             <Kpi t="Utilidad neta" v={money(utilNeta)} c={utilNeta >= 0 ? 'text-green-600' : 'text-mv-red'} />
           </div>
 
+          <p className="text-xs text-gray-500 -mt-5 mb-6">
+            Ticket promedio: <b>{money(data.pedidos ? data.ventas / data.pedidos : 0)}</b>
+            {data.descuentos > 0 && <> · Descuentos otorgados: <b className="text-mv-red">{money(data.descuentos)}</b></>}
+            {' '}· Gastos: <b>{money(data.gastos)}</b> · Insumos: <b>{money(data.insumos)}</b>
+          </p>
+
+          <div className="grid lg:grid-cols-2 gap-6 mb-8">
+            <div className="card p-5">
+              <h2 className="font-bold text-mv-navy mb-3">Cobrado por método de pago</h2>
+              {data.porPago.length === 0 ? <p className="text-sm text-gray-400">Sin ventas.</p> : (
+                <div className="space-y-2">
+                  {data.porPago.map(p => (
+                    <div key={p.label} className="flex justify-between text-sm">
+                      <span className="text-gray-600">{p.label} <span className="text-gray-400 text-xs">({p.pedidos})</span></span>
+                      <b className="text-mv-navy">{money(p.total)}</b>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="card p-5">
+              <h2 className="font-bold text-mv-navy mb-3">Gastos por categoría</h2>
+              {data.gastosPorCategoria.length === 0 ? <p className="text-sm text-gray-400">Sin gastos en el periodo.</p> : (
+                <div className="space-y-2">
+                  {data.gastosPorCategoria.map(g => (
+                    <div key={g.categoria} className="text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">{g.categoria}</span><b className="text-mv-red">{money(g.monto)}</b>
+                      </div>
+                      <div className="h-1.5 bg-gray-100 rounded-full mt-1 overflow-hidden">
+                        <div className="h-full bg-mv-red rounded-full" style={{ width: `${(g.monto / data.gastosPorCategoria[0].monto) * 100}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {CHANNELS.length > 1 && <>
           <h2 className="font-bold text-mv-navy mb-3">Por canal</h2>
           <div className="card overflow-x-auto mb-8">
             <table className="w-full text-sm min-w-[560px]">
@@ -155,7 +229,7 @@ export default function Reportes() {
                   <tr key={c.canal} className="border-b last:border-0">
                     <td className="px-4 py-3 font-bold text-mv-navy">
                       <span className="flex items-center gap-1.5">
-                        {channelLogo(c.canalId) && <img src={channelLogo(c.canalId)} alt="" className="w-4 h-4 rounded" />}
+                        {channelLogo(c.canalId, bizId) && <img src={channelLogo(c.canalId, bizId)} alt="" className="w-4 h-4 rounded" />}
                         {c.canal}
                       </span>
                     </td>
@@ -170,7 +244,9 @@ export default function Reportes() {
             </table>
           </div>
 
-          <h2 className="font-bold text-mv-navy mb-3">Por artículo y canal</h2>
+          </>}
+
+          <h2 className="font-bold text-mv-navy mb-3">{CHANNELS.length > 1 ? 'Por artículo y canal' : 'Por artículo'}</h2>
           <div className="card overflow-x-auto">
             <table className="w-full text-sm min-w-[650px]">
               <thead>

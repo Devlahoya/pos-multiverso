@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { supabase } from '../supabase'
+import { updateOrder, friendlyError } from '../lib/db'
+import { calcDiscount, PAYMENT_METHODS } from '../lib/orders'
 import { money, isoDay, combineDateWithNow } from '../lib/format'
-import { CHANNELS, channelLabel, channelCommission } from '../lib/channels'
+import { channelsFor, channelLabel, channelCommission } from '../lib/channels'
 import { useSettings } from '../context/SettingsContext'
+import { useBusiness } from '../context/BusinessContext'
 import ChannelTabs from './ChannelTabs'
 import ArticleImage from './ArticleImage'
 
@@ -10,6 +12,8 @@ let tempKey = 0
 
 export default function EditOrderModal({ order, articles, onClose, onSaved }) {
   const { settings } = useSettings()
+  const { bizId } = useBusiness()
+  const CHANNELS = channelsFor(bizId)
   const [channel, setChannel] = useState(order.channel)
   const [date, setDate] = useState(isoDay(new Date(order.created_at)))
   const [paymentMethod, setPaymentMethod] = useState(order.payment_method || 'efectivo')
@@ -22,17 +26,19 @@ export default function EditOrderModal({ order, articles, onClose, onSaved }) {
     qty: it.qty,
     unit_price: Number(it.unit_price),
     unit_cost: Number(it.unit_cost),
+    tracked: Boolean(it.tracked),
   })))
+  const [discount, setDiscount] = useState(() => ({ mode: '$', value: Number(order.discount) > 0 ? String(order.discount) : '' }))
   const [saving, setSaving] = useState(false)
 
-  const priceField = CHANNELS.find(c => c.id === channel).priceField
+  const priceField = (CHANNELS.find(c => c.id === channel) ?? CHANNELS[0]).priceField
   const available = articles.filter(a => a[priceField] != null && a[priceField] !== '')
 
   function switchChannel(newChannel) {
-    const newField = CHANNELS.find(c => c.id === newChannel).priceField
+    const newField = (CHANNELS.find(c => c.id === newChannel) ?? CHANNELS[0]).priceField
     setChannel(newChannel)
     setCart(prev => prev.map(x => {
-      const live = articles.find(a => a.id === x.article_id)
+      const live = x.article_id && articles.find(a => a.id === x.article_id)
       if (live && live[newField] != null) {
         return { ...x, unit_price: Number(live[newField]), unit_cost: Number(live.cost || 0) }
       }
@@ -42,11 +48,11 @@ export default function EditOrderModal({ order, articles, onClose, onSaved }) {
 
   const addArticle = (a) => {
     setCart(prev => {
-      const found = prev.find(x => x.article_id === a.id)
+      const found = prev.find(x => x.article_id && x.article_id === a.id)
       if (found) return prev.map(x => x.article_id === a.id ? { ...x, qty: x.qty + 1 } : x)
       return [...prev, {
         key: `new-${tempKey++}`, article_id: a.id, name: a.name, image_url: a.image_url ?? null, qty: 1,
-        unit_price: Number(a[priceField]), unit_cost: Number(a.cost || 0),
+        unit_price: Number(a[priceField]), unit_cost: Number(a.cost || 0), tracked: Boolean(a.track_stock),
       }]
     })
   }
@@ -56,7 +62,9 @@ export default function EditOrderModal({ order, articles, onClose, onSaved }) {
   }
 
   const commission = channelCommission(channel, settings)
-  const total = cart.reduce((s, x) => s + x.unit_price * x.qty, 0)
+  const subtotal = cart.reduce((s, x) => s + x.unit_price * x.qty, 0)
+  const discountAmount = calcDiscount(subtotal, discount)
+  const total = subtotal - discountAmount
   const costTotal = cart.reduce((s, x) => s + x.unit_cost * x.qty, 0)
   const comisionMonto = total * commission
   const utilidad = total - comisionMonto - costTotal
@@ -66,25 +74,25 @@ export default function EditOrderModal({ order, articles, onClose, onSaved }) {
     setSaving(true)
     const created_at = combineDateWithNow(date, new Date(order.created_at))
 
-    const { error: orderErr } = await supabase.from('orders').update({
-      channel, total, cost_total: costTotal, commission_rate: commission,
-      payment_method: channel === 'sitio' ? paymentMethod : null,
-      notes: notes || null,
-      created_at,
-    }).eq('id', order.id)
-
-    if (orderErr) { alert('Error: ' + orderErr.message); setSaving(false); return }
-
-    await supabase.from('order_items').delete().eq('order_id', order.id)
-    const { error: itemsErr } = await supabase.from('order_items').insert(cart.map(x => ({
-      order_id: order.id,
-      article_id: x.article_id,
-      article_name: x.name,
-      qty: x.qty,
-      unit_price: x.unit_price,
-      unit_cost: x.unit_cost,
-    })))
-    if (itemsErr) { alert('Error: ' + itemsErr.message); setSaving(false); return }
+    try {
+      await updateOrder(bizId, order, {
+        channel, subtotal, discount: discountAmount, total, cost_total: costTotal, commission_rate: commission,
+        payment_method: channel === 'sitio' ? paymentMethod : null,
+        notes: notes || null,
+        created_at,
+        order_items: cart.map((x, i) => ({
+          id: String(i + 1),
+          article_id: x.article_id ?? null,
+          article_name: x.name,
+          qty: x.qty,
+          unit_price: x.unit_price,
+          unit_cost: x.unit_cost,
+          ...(x.tracked ? { tracked: true } : {}),
+        })),
+      })
+    } catch (e) {
+      alert('Error: ' + friendlyError(e)); setSaving(false); return
+    }
 
     setSaving(false)
     onSaved()
@@ -112,9 +120,7 @@ export default function EditOrderModal({ order, articles, onClose, onSaved }) {
                 Método de pago
                 <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}
                   className="border border-gray-300 rounded-lg px-3 py-2 w-full mt-1 text-base bg-white">
-                  <option value="efectivo">Efectivo</option>
-                  <option value="tarjeta">Tarjeta</option>
-                  <option value="transferencia">Transferencia</option>
+                  {PAYMENT_METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </label>
             )}
@@ -158,20 +164,35 @@ export default function EditOrderModal({ order, articles, onClose, onSaved }) {
             </div>
           </div>
 
-          <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Nota (opcional)"
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" />
+          <div className="flex gap-2">
+            <div className="flex rounded-lg border border-gray-300 overflow-hidden shrink-0">
+              {['$', '%'].map(m => (
+                <button key={m} type="button" onClick={() => setDiscount(d => ({ ...d, mode: m }))}
+                  className={`px-2.5 text-sm font-bold ${discount.mode === m ? 'bg-mv-navy text-white' : 'bg-white text-gray-500'}`}>{m}</button>
+              ))}
+            </div>
+            <input type="number" step="0.01" min="0" value={discount.value} onChange={e => setDiscount(d => ({ ...d, value: e.target.value }))}
+              placeholder="Descuento" className="w-40 border border-gray-200 rounded-lg px-3 py-2 text-sm" />
+            <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="Nota (opcional)"
+              className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm" />
+          </div>
 
           <div className="bg-gray-50 rounded-xl p-4">
+            {discountAmount > 0 && (
+              <div className="flex justify-between text-xs text-mv-red">
+                <span>Subtotal {money(subtotal)} · descuento</span><span>−{money(discountAmount)}</span>
+              </div>
+            )}
             <div className="flex justify-between font-black text-mv-navy">
               <span>Total</span><span>{money(total)}</span>
             </div>
             {commission > 0 && (
               <div className="flex justify-between text-xs text-mv-red">
-                <span>Comisión {channelLabel(channel)} ({Math.round(commission * 100)}%)</span><span>−{money(comisionMonto)}</span>
+                <span>Comisión {channelLabel(channel, bizId)} ({Math.round(commission * 100)}%)</span><span>−{money(comisionMonto)}</span>
               </div>
             )}
             <div className="flex justify-between text-xs text-gray-400">
-              <span>Costo producción</span><span>{money(costTotal)}</span>
+              <span>Costo</span><span>{money(costTotal)}</span>
             </div>
             <div className={`flex justify-between text-sm font-bold ${utilidad >= 0 ? 'text-green-600' : 'text-mv-red'}`}>
               <span>Utilidad real</span><span>{money(utilidad)}</span>

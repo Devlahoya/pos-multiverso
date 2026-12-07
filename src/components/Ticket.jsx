@@ -1,11 +1,13 @@
 import { money, fmtDateTime } from '../lib/format'
 import { channelLabel, channelLogo } from '../lib/channels'
 import { useSettings } from '../context/SettingsContext'
+import { paymentLabel, orderSubtotal } from '../lib/orders'
+import { useBusiness } from '../context/BusinessContext'
 
-const PAYMENT_LABELS = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' }
 
 export default function Ticket({ order, onClose }) {
   const { settings } = useSettings()
+  const { bizId, biz } = useBusiness()
 
   const items = order.order_items ?? []
   const commission = Number(order.commission_rate || 0)
@@ -18,7 +20,7 @@ export default function Ticket({ order, onClose }) {
         <div className="p-6 font-mono text-sm">
           <div className="text-center mb-4">
             <div className="font-display font-extrabold text-lg text-mv-navy">
-              {settings?.business_name || 'Multiverso — Boneless and Food'}
+              {settings?.business_name || biz.fullName}
             </div>
             {settings?.business_address && <div className="text-gray-500 text-xs">{settings.business_address}</div>}
             {settings?.business_phone && <div className="text-gray-500 text-xs">{settings.business_phone}</div>}
@@ -30,12 +32,12 @@ export default function Ticket({ order, onClose }) {
           <div className="flex justify-between"><span>Fecha</span><span>{fmtDateTime(order.created_at)}</span></div>
           <div className="flex justify-between items-center"><span>Canal</span>
             <span className="font-bold flex items-center gap-1.5">
-              {channelLogo(order.channel) && <img src={channelLogo(order.channel)} alt="" className="w-4 h-4 rounded" />}
-              {channelLabel(order.channel)}
+              {channelLogo(order.channel, bizId) && <img src={channelLogo(order.channel, bizId)} alt="" className="w-4 h-4 rounded" />}
+              {channelLabel(order.channel, bizId)}
             </span>
           </div>
           {order.payment_method && (
-            <div className="flex justify-between"><span>Pago</span><span>{PAYMENT_LABELS[order.payment_method] ?? order.payment_method}</span></div>
+            <div className="flex justify-between"><span>Pago</span><span>{paymentLabel(order.payment_method)}</span></div>
           )}
 
           <div className="border-t border-dashed border-gray-300 my-3" />
@@ -51,6 +53,12 @@ export default function Ticket({ order, onClose }) {
 
           <div className="border-t border-dashed border-gray-300 my-3" />
 
+          {Number(order.discount) > 0 && (
+            <>
+              <div className="flex justify-between"><span>Subtotal</span><span>{money(orderSubtotal(order))}</span></div>
+              <div className="flex justify-between"><span>Descuento</span><span>−{money(order.discount)}</span></div>
+            </>
+          )}
           <div className="flex justify-between font-bold text-base">
             <span>Total</span><span>{money(order.total)}</span>
           </div>

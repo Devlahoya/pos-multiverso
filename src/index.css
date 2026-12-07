@@ -68,3 +68,265 @@ body {
   }
   .no-print { display: none !important; }
 }
+
+/* ============================================================
+   Tema Cybertech — cyberpunk (neón cian / magenta / amarillo)
+   Se activa con <html data-theme="cybertech"> al cambiar de negocio.
+   ============================================================ */
+
+.sidebar { background: linear-gradient(to bottom, #0d1130, #080a20); }
+
+html[data-theme="cybertech"] {
+  --cy-bg: #05060f;
+  --cy-panel: #0c0e22;
+  --cy-panel-2: #121533;
+  --cy-text: #e6f7ff;
+  --cy-cyan: #00f0ff;
+  --cy-magenta: #ff2bd6;
+  --cy-violet: #8a2bff;
+  --cy-yellow: #fcee0a;
+  color-scheme: dark;
+}
+
+html[data-theme="cybertech"] body {
+  background-color: var(--cy-bg);
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(255, 43, 214, 0.14), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(0, 240, 255, 0.12), transparent 45%),
+    linear-gradient(rgba(0, 240, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.045) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px;
+  background-attachment: fixed;
+  color: var(--cy-text);
+}
+
+html[data-theme="cybertech"] ::-webkit-scrollbar-thumb { background: #2a2f5a; }
+html[data-theme="cybertech"] ::-webkit-scrollbar-thumb:hover { background: var(--cy-magenta); }
+
+/* Barra lateral */
+html[data-theme="cybertech"] .sidebar {
+  background: linear-gradient(to bottom, #0a0a1f, #020208);
+  border-color: rgba(255, 43, 214, 0.35);
+  box-shadow: 1px 0 24px -6px rgba(255, 43, 214, 0.45);
+}
+html[data-theme="cybertech"] .sidebar .brand-logo {
+  filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.75)) drop-shadow(0 0 18px rgba(255, 43, 214, 0.35));
+}
+html[data-theme="cybertech"] .sidebar a.active { box-shadow: 0 0 18px -2px rgba(0, 240, 255, 0.7); }
+
+/* Contenido: paleta oscura (las variables solo cambian dentro de <main>) */
+html[data-theme="cybertech"] main {
+  --color-gray-50: #0b0d1d;
+  --color-gray-100: #14173a;
+  --color-gray-200: #1f2350;
+  --color-gray-300: #2c3168;
+  --color-gray-400: #6f77a8;
+  --color-gray-500: #8b93c4;
+  --color-gray-600: #a9b0da;
+  --color-gray-700: #c9cdee;
+  --color-mv-navy: #8a2bff;
+  --color-mv-blue: #00f0ff;
+  --color-mv-yellow: #fcee0a;
+  --color-mv-red: #ff2a6d;
+  --color-green-600: #3dff8f;
+  --color-green-500: #3dff8f;
+  --color-orange-400: #ff9f1c;
+  --color-orange-500: #ff9f1c;
+}
+html[data-theme="cybertech"] main .text-mv-navy { color: var(--cy-text); }
+html[data-theme="cybertech"] main .bg-white { background-color: var(--cy-panel); }
+html[data-theme="cybertech"] main .bg-gray-50 { background-color: var(--cy-panel-2); }
+html[data-theme="cybertech"] main .bg-red-50,
+html[data-theme="cybertech"] main .bg-red-100 { background-color: rgba(255, 42, 109, 0.15); }
+html[data-theme="cybertech"] main .bg-orange-100 { background-color: rgba(255, 159, 28, 0.15); color: #ffb14e; }
+html[data-theme="cybertech"] main .bg-yellow-50 { background-color: rgba(252, 238, 10, 0.1); color: var(--cy-yellow); }
+html[data-theme="cybertech"] main .bg-mv-blue { color: #05060f; }
+
+html[data-theme="cybertech"] main h1.font-display {
+  font-family: "Orbitron", var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cy-cyan);
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.55), 0 0 28px rgba(255, 43, 214, 0.25);
+}
+
+html[data-theme="cybertech"] .card {
+  background: linear-gradient(160deg, rgba(18, 21, 51, 0.92), rgba(8, 9, 24, 0.92));
+  box-shadow: inset 0 0 0 1px rgba(0, 240, 255, 0.16), 0 10px 30px -14px rgba(0, 240, 255, 0.35);
+}
+
+html[data-theme="cybertech"] .btn-primary {
+  background: linear-gradient(135deg, var(--cy-magenta), var(--cy-violet));
+  color: white;
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 18px -4px rgba(255, 43, 214, 0.8);
+}
+html[data-theme="cybertech"] .btn-primary:hover:not(:disabled) { box-shadow: 0 0 26px -2px rgba(255, 43, 214, 0.95); }
+
+html[data-theme="cybertech"] main input,
+html[data-theme="cybertech"] main select,
+html[data-theme="cybertech"] main textarea {
+  background-color: #080a1c;
+  color: var(--cy-text);
+}
+html[data-theme="cybertech"] main input::placeholder { color: #5d6491; }
+html[data-theme="cybertech"] main input:focus,
+html[data-theme="cybertech"] main select:focus,
+html[data-theme="cybertech"] main textarea:focus {
+  outline: none;
+  border-color: var(--cy-cyan);
+  box-shadow: 0 0 0 1px var(--cy-cyan), 0 0 14px -2px rgba(0, 240, 255, 0.6);
+}
+
+/* Gráficas */
+html[data-theme="cybertech"] main .recharts-cartesian-axis-tick-value { fill: #8b93c4; }
+html[data-theme="cybertech"] main .recharts-default-tooltip {
+  background: var(--cy-panel) !important;
+  border-color: rgba(0, 240, 255, 0.4) !important;
+}
+
+/* El ticket siempre se imprime en blanco y negro */
+@media print {
+  #ticket-print, #ticket-print * {
+    background: #fff !important;
+    color: #000 !important;
+    text-shadow: none !important;
+    border-color: #999 !important;
+  }
+}
+
+/* ============================================================
+   Tema Multiverso — retro arcade (manual de marca: rosa, marino,
+   ámbar, índigo; cuadros pixel, banners inclinados con sombra).
+   Se activa con <html data-theme="multiverso">.
+   ============================================================ */
+
+html[data-theme="multiverso"] {
+  --mv-pink: #ee2a7b;
+  --mv-pink-shadow: #9b3f98;
+  --mv-ink: #0a1236;
+  --mv-indigo: #2c3280;
+  --mv-amber: #fbad30;
+  --mv-cyan: #1aaed6;
+}
+
+html[data-theme="multiverso"] body {
+  background-color: #f7f5fc;
+  background-image:
+    radial-gradient(rgba(44, 50, 128, 0.09) 1.2px, transparent 1.2px),
+    radial-gradient(circle at 100% 0%, rgba(238, 42, 123, 0.10), transparent 40%),
+    radial-gradient(circle at 0% 100%, rgba(251, 173, 48, 0.12), transparent 40%);
+  background-size: 14px 14px, auto, auto;
+  background-attachment: fixed;
+}
+
+/* Cuadros pixel en las esquinas, como en el manual de marca */
+html[data-theme="multiverso"] main { position: relative; }
+html[data-theme="multiverso"] body::after {
+  content: "";
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  width: 8px;
+  height: 8px;
+  background: var(--mv-pink);
+  box-shadow:
+    -16px 0 var(--mv-pink), -32px -16px var(--mv-pink), 0 -24px var(--mv-pink-shadow),
+    -48px 0 rgba(238, 42, 123, 0.5), -8px -48px rgba(251, 173, 48, 0.9), -40px -40px var(--mv-cyan);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Barra lateral: gabinete arcade (marino → índigo, pixeles y scanlines) */
+html[data-theme="multiverso"] .sidebar {
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(to bottom, var(--mv-ink), #141a4f 60%, var(--mv-indigo));
+}
+html[data-theme="multiverso"] aside.sidebar {
+  border-right: 4px solid var(--mv-pink);
+  box-shadow: 4px 0 0 var(--mv-pink-shadow);
+}
+html[data-theme="multiverso"] div.sidebar { border-bottom: 3px solid var(--mv-pink); }
+html[data-theme="multiverso"] .sidebar .brand-logo {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(4px 4px 0 rgba(238, 42, 123, 0.55));
+}
+html[data-theme="multiverso"] .sidebar a.active {
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--mv-pink) !important;
+  transform: translate(-2px, -2px);
+}
+html[data-theme="multiverso"] .sidebar nav > div > div:first-child {
+  font-family: "Press Start 2P", monospace;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: var(--mv-amber);
+  opacity: 0.8;
+}
+
+/* Títulos: banner rosa inclinado con sombra morada */
+html[data-theme="multiverso"] main h1.font-display {
+  display: inline-block;
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(0.95rem, 2.2vw, 1.35rem);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #fff !important;
+  background: var(--mv-pink);
+  padding: 0.7rem 1.4rem 0.6rem 1.1rem;
+  transform: skewX(-12deg);
+  box-shadow: 8px 8px 0 var(--mv-pink-shadow);
+  margin-left: 6px;
+}
+html[data-theme="multiverso"] main h1.font-display > * { color: rgba(255, 255, 255, 0.75) !important; font-size: 0.75em; }
+
+/* Tarjetas: estilo sticker / pantalla arcade */
+html[data-theme="multiverso"] .card {
+  border: 2px solid var(--mv-ink);
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 var(--mv-ink);
+}
+html[data-theme="multiverso"] .card.border-t-4 { border-top-width: 6px; }
+
+/* Botón principal: botón de arcade que se hunde al presionar */
+html[data-theme="multiverso"] .btn-primary {
+  background: var(--mv-pink);
+  color: #fff;
+  border: 2px solid var(--mv-ink);
+  box-shadow: 4px 4px 0 var(--mv-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+html[data-theme="multiverso"] .btn-primary:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--mv-ink);
+  background: #f4438d;
+}
+html[data-theme="multiverso"] .btn-primary:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--mv-ink);
+}
+
+html[data-theme="multiverso"] main input:focus,
+html[data-theme="multiverso"] main select:focus,
+html[data-theme="multiverso"] main textarea:focus {
+  outline: none;
+  border-color: var(--mv-pink);
+  box-shadow: 3px 3px 0 var(--mv-pink-shadow);
+}
+
+/* Colores de marca dentro del contenido */
+html[data-theme="multiverso"] main {
+  --color-mv-navy: #0a1236;
+  --color-mv-blue: #1aaed6;
+  --color-mv-yellow: #fbad30;
+  --color-mv-red: #e8303a;
+}
+html[data-theme="multiverso"] .card.border-mv-blue { border-top-color: var(--color-mv-blue); }
+html[data-theme="multiverso"] .card.border-mv-yellow { border-top-color: var(--color-mv-yellow); }
+html[data-theme="multiverso"] .card.border-orange-400 { border-top-color: var(--color-orange-400); }
+html[data-theme="multiverso"] .card.border-green-500 { border-top-color: var(--color-green-500); }
+html[data-theme="multiverso"] .card.border-mv-red { border-top-color: var(--color-mv-red); }
